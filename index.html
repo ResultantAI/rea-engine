@@ -1,0 +1,1061 @@
+import React, { useState, useEffect, useCallback } from 'react';
+
+// Tutorial Overlay Component
+const TutorialOverlay = ({ step, onNext, onSkip, totalSteps }) => {
+  const tutorials = [
+    {
+      title: "Welcome to the Demo",
+      content: "This interactive prototype shows exactly how your automated real estate acquisition system will work. Let me walk you through it.",
+      highlight: null,
+      position: "center"
+    },
+    {
+      title: "System Architecture",
+      content: "Click on any stage in the pipeline to see the automation rules, triggers, and data that flows through. The diagram updates in real-time as deals move.",
+      highlight: "pipeline",
+      position: "top"
+    },
+    {
+      title: "Lead Routing Simulator",
+      content: "Use the simulator tab to input a sample lead and watch it route through your qualification logic—see exactly which path it takes and why.",
+      highlight: "tabs",
+      position: "bottom"
+    },
+    {
+      title: "Try It Yourself",
+      content: "Click around, simulate leads, explore the architecture. This is how your actual system will behave.",
+      highlight: null,
+      position: "center"
+    }
+  ];
+
+  const current = tutorials[step];
+  
+  if (step >= totalSteps) return null;
+
+  return (
+    <div style={{
+      position: 'fixed',
+      inset: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.85)',
+      zIndex: 1000,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      animation: 'fadeIn 0.3s ease'
+    }}>
+      <div style={{
+        backgroundColor: '#1a1a2e',
+        border: '1px solid #00d4aa',
+        borderRadius: '16px',
+        padding: '40px',
+        maxWidth: '500px',
+        textAlign: 'center',
+        boxShadow: '0 0 60px rgba(0, 212, 170, 0.3)'
+      }}>
+        <div style={{
+          fontSize: '12px',
+          color: '#00d4aa',
+          marginBottom: '8px',
+          fontFamily: 'JetBrains Mono, monospace',
+          letterSpacing: '2px'
+        }}>
+          STEP {step + 1} OF {totalSteps}
+        </div>
+        <h2 style={{
+          fontSize: '28px',
+          color: '#fff',
+          marginBottom: '16px',
+          fontFamily: 'Space Grotesk, sans-serif',
+          fontWeight: 600
+        }}>
+          {current.title}
+        </h2>
+        <p style={{
+          color: '#a0a0b0',
+          fontSize: '16px',
+          lineHeight: 1.7,
+          marginBottom: '32px'
+        }}>
+          {current.content}
+        </p>
+        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+          <button
+            onClick={onSkip}
+            style={{
+              padding: '12px 24px',
+              backgroundColor: 'transparent',
+              border: '1px solid #404060',
+              borderRadius: '8px',
+              color: '#808090',
+              cursor: 'pointer',
+              fontSize: '14px',
+              transition: 'all 0.2s'
+            }}
+          >
+            Skip Tutorial
+          </button>
+          <button
+            onClick={onNext}
+            style={{
+              padding: '12px 32px',
+              backgroundColor: '#00d4aa',
+              border: 'none',
+              borderRadius: '8px',
+              color: '#0a0a0f',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: 600,
+              transition: 'all 0.2s'
+            }}
+          >
+            {step === totalSteps - 1 ? "Start Exploring" : "Next →"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Pipeline Stage Component
+const PipelineStage = ({ stage, isActive, onClick, isAnimating }) => (
+  <div
+    onClick={onClick}
+    style={{
+      backgroundColor: isActive ? '#00d4aa15' : '#12121a',
+      border: `2px solid ${isActive ? '#00d4aa' : '#252535'}`,
+      borderRadius: '12px',
+      padding: '20px',
+      cursor: 'pointer',
+      transition: 'all 0.3s ease',
+      transform: isAnimating ? 'scale(1.02)' : 'scale(1)',
+      boxShadow: isActive ? '0 0 30px rgba(0, 212, 170, 0.2)' : 'none',
+      position: 'relative',
+      overflow: 'hidden'
+    }}
+  >
+    {isAnimating && (
+      <div style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: '3px',
+        background: 'linear-gradient(90deg, transparent, #00d4aa, transparent)',
+        animation: 'shimmer 1s ease-in-out'
+      }} />
+    )}
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: '12px',
+      marginBottom: '8px'
+    }}>
+      <span style={{ fontSize: '24px' }}>{stage.icon}</span>
+      <span style={{
+        color: isActive ? '#00d4aa' : '#fff',
+        fontWeight: 600,
+        fontSize: '16px'
+      }}>
+        {stage.name}
+      </span>
+    </div>
+    <div style={{
+      color: '#808090',
+      fontSize: '13px',
+      lineHeight: 1.5
+    }}>
+      {stage.description}
+    </div>
+    <div style={{
+      marginTop: '12px',
+      display: 'flex',
+      gap: '8px',
+      flexWrap: 'wrap'
+    }}>
+      {stage.tools.map((tool, i) => (
+        <span key={i} style={{
+          backgroundColor: '#1a1a2e',
+          padding: '4px 10px',
+          borderRadius: '4px',
+          fontSize: '11px',
+          color: '#00d4aa',
+          fontFamily: 'JetBrains Mono, monospace'
+        }}>
+          {tool}
+        </span>
+      ))}
+    </div>
+  </div>
+);
+
+// Stage Detail Panel
+const StageDetail = ({ stage }) => {
+  if (!stage) return (
+    <div style={{
+      backgroundColor: '#12121a',
+      borderRadius: '12px',
+      padding: '40px',
+      textAlign: 'center',
+      border: '1px dashed #252535'
+    }}>
+      <div style={{ fontSize: '48px', marginBottom: '16px', opacity: 0.5 }}>👆</div>
+      <p style={{ color: '#606070' }}>Click any stage to see automation details</p>
+    </div>
+  );
+
+  return (
+    <div style={{
+      backgroundColor: '#12121a',
+      borderRadius: '12px',
+      padding: '24px',
+      border: '1px solid #252535',
+      animation: 'slideIn 0.3s ease'
+    }}>
+      <h3 style={{
+        color: '#00d4aa',
+        fontSize: '18px',
+        marginBottom: '20px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px'
+      }}>
+        <span>{stage.icon}</span> {stage.name} Details
+      </h3>
+      
+      <div style={{ marginBottom: '20px' }}>
+        <div style={{
+          color: '#fff',
+          fontSize: '13px',
+          fontWeight: 600,
+          marginBottom: '8px',
+          textTransform: 'uppercase',
+          letterSpacing: '1px'
+        }}>
+          Triggers
+        </div>
+        {stage.triggers.map((trigger, i) => (
+          <div key={i} style={{
+            backgroundColor: '#1a1a2e',
+            padding: '10px 14px',
+            borderRadius: '6px',
+            marginBottom: '6px',
+            fontSize: '13px',
+            color: '#c0c0d0',
+            borderLeft: '3px solid #00d4aa'
+          }}>
+            {trigger}
+          </div>
+        ))}
+      </div>
+
+      <div style={{ marginBottom: '20px' }}>
+        <div style={{
+          color: '#fff',
+          fontSize: '13px',
+          fontWeight: 600,
+          marginBottom: '8px',
+          textTransform: 'uppercase',
+          letterSpacing: '1px'
+        }}>
+          Data Captured
+        </div>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, 1fr)',
+          gap: '8px'
+        }}>
+          {stage.dataFields.map((field, i) => (
+            <div key={i} style={{
+              backgroundColor: '#1a1a2e',
+              padding: '8px 12px',
+              borderRadius: '4px',
+              fontSize: '12px',
+              color: '#808090',
+              fontFamily: 'JetBrains Mono, monospace'
+            }}>
+              {field}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div style={{
+          color: '#fff',
+          fontSize: '13px',
+          fontWeight: 600,
+          marginBottom: '8px',
+          textTransform: 'uppercase',
+          letterSpacing: '1px'
+        }}>
+          Automated Actions
+        </div>
+        {stage.actions.map((action, i) => (
+          <div key={i} style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            marginBottom: '6px',
+            fontSize: '13px',
+            color: '#a0a0b0'
+          }}>
+            <span style={{ color: '#00d4aa' }}>→</span> {action}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Lead Simulator Component
+const LeadSimulator = () => {
+  const [lead, setLead] = useState({
+    motivation: '',
+    timeline: '',
+    propertyType: '',
+    askingPrice: ''
+  });
+  const [result, setResult] = useState(null);
+  const [simulating, setSimulating] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
+
+  const simulationSteps = [
+    { text: "Receiving lead data...", icon: "📥" },
+    { text: "Checking motivation score...", icon: "🎯" },
+    { text: "Validating timeline...", icon: "⏱️" },
+    { text: "Calculating deal score...", icon: "📊" },
+    { text: "Routing to appropriate path...", icon: "🔀" }
+  ];
+
+  const runSimulation = () => {
+    if (!lead.motivation || !lead.timeline) return;
+    
+    setSimulating(true);
+    setCurrentStep(0);
+    setResult(null);
+
+    const stepInterval = setInterval(() => {
+      setCurrentStep(prev => {
+        if (prev >= simulationSteps.length - 1) {
+          clearInterval(stepInterval);
+          setTimeout(() => {
+            calculateResult();
+            setSimulating(false);
+          }, 500);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 600);
+  };
+
+  const calculateResult = () => {
+    let score = 0;
+    let path = '';
+    let actions = [];
+    let color = '';
+
+    // Motivation scoring
+    if (lead.motivation === 'desperate') { score += 40; }
+    else if (lead.motivation === 'motivated') { score += 25; }
+    else if (lead.motivation === 'curious') { score += 10; }
+
+    // Timeline scoring
+    if (lead.timeline === 'immediate') { score += 35; }
+    else if (lead.timeline === '30days') { score += 20; }
+    else if (lead.timeline === '90days') { score += 10; }
+
+    // Property type bonus
+    if (lead.propertyType === 'sfh') { score += 15; }
+    else if (lead.propertyType === 'multi') { score += 20; }
+
+    // Determine path
+    if (score >= 70) {
+      path = '🔥 HOT LEAD';
+      color = '#00d4aa';
+      actions = [
+        'Immediate SMS: "Thanks for reaching out! I can make an offer within 24 hours..."',
+        'Auto-schedule smrtPhone callback within 2 hours',
+        'Create deal in InvestorFuse with "Priority" tag',
+        'Slack notification to acquisitions team',
+        'Queue BoldSign contract template'
+      ];
+    } else if (score >= 40) {
+      path = '⏳ WARM LEAD';
+      color = '#ffd700';
+      actions = [
+        'Add to 7-day drip sequence',
+        'Schedule follow-up call in 48 hours',
+        'Create deal in InvestorFuse with "Nurture" tag',
+        'Send property evaluation email'
+      ];
+    } else {
+      path = '❄️ COLD LEAD';
+      color = '#6080ff';
+      actions = [
+        'Add to monthly newsletter',
+        'Create contact in InvestorFuse (no deal)',
+        'Set 30-day follow-up reminder',
+        'Send educational content sequence'
+      ];
+    }
+
+    setResult({ score, path, actions, color });
+  };
+
+  return (
+    <div>
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(2, 1fr)',
+        gap: '16px',
+        marginBottom: '24px'
+      }}>
+        <div>
+          <label style={{
+            display: 'block',
+            color: '#808090',
+            fontSize: '12px',
+            marginBottom: '6px',
+            textTransform: 'uppercase',
+            letterSpacing: '1px'
+          }}>
+            Seller Motivation
+          </label>
+          <select
+            value={lead.motivation}
+            onChange={(e) => setLead({ ...lead, motivation: e.target.value })}
+            style={{
+              width: '100%',
+              padding: '12px',
+              backgroundColor: '#1a1a2e',
+              border: '1px solid #252535',
+              borderRadius: '8px',
+              color: '#fff',
+              fontSize: '14px',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="">Select...</option>
+            <option value="desperate">Desperate (foreclosure, divorce, inherited)</option>
+            <option value="motivated">Motivated (relocating, downsizing)</option>
+            <option value="curious">Curious (testing the market)</option>
+          </select>
+        </div>
+
+        <div>
+          <label style={{
+            display: 'block',
+            color: '#808090',
+            fontSize: '12px',
+            marginBottom: '6px',
+            textTransform: 'uppercase',
+            letterSpacing: '1px'
+          }}>
+            Timeline to Sell
+          </label>
+          <select
+            value={lead.timeline}
+            onChange={(e) => setLead({ ...lead, timeline: e.target.value })}
+            style={{
+              width: '100%',
+              padding: '12px',
+              backgroundColor: '#1a1a2e',
+              border: '1px solid #252535',
+              borderRadius: '8px',
+              color: '#fff',
+              fontSize: '14px',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="">Select...</option>
+            <option value="immediate">ASAP (within 2 weeks)</option>
+            <option value="30days">Within 30 days</option>
+            <option value="90days">90+ days / just exploring</option>
+          </select>
+        </div>
+
+        <div>
+          <label style={{
+            display: 'block',
+            color: '#808090',
+            fontSize: '12px',
+            marginBottom: '6px',
+            textTransform: 'uppercase',
+            letterSpacing: '1px'
+          }}>
+            Property Type
+          </label>
+          <select
+            value={lead.propertyType}
+            onChange={(e) => setLead({ ...lead, propertyType: e.target.value })}
+            style={{
+              width: '100%',
+              padding: '12px',
+              backgroundColor: '#1a1a2e',
+              border: '1px solid #252535',
+              borderRadius: '8px',
+              color: '#fff',
+              fontSize: '14px',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="">Select...</option>
+            <option value="sfh">Single Family Home</option>
+            <option value="multi">Multi-family (2-4 units)</option>
+            <option value="land">Vacant Land</option>
+            <option value="commercial">Commercial</option>
+          </select>
+        </div>
+
+        <div>
+          <label style={{
+            display: 'block',
+            color: '#808090',
+            fontSize: '12px',
+            marginBottom: '6px',
+            textTransform: 'uppercase',
+            letterSpacing: '1px'
+          }}>
+            Asking Price
+          </label>
+          <input
+            type="text"
+            placeholder="e.g., $250,000"
+            value={lead.askingPrice}
+            onChange={(e) => setLead({ ...lead, askingPrice: e.target.value })}
+            style={{
+              width: '100%',
+              padding: '12px',
+              backgroundColor: '#1a1a2e',
+              border: '1px solid #252535',
+              borderRadius: '8px',
+              color: '#fff',
+              fontSize: '14px',
+              boxSizing: 'border-box'
+            }}
+          />
+        </div>
+      </div>
+
+      <button
+        onClick={runSimulation}
+        disabled={!lead.motivation || !lead.timeline || simulating}
+        style={{
+          width: '100%',
+          padding: '16px',
+          backgroundColor: (!lead.motivation || !lead.timeline) ? '#252535' : '#00d4aa',
+          border: 'none',
+          borderRadius: '8px',
+          color: (!lead.motivation || !lead.timeline) ? '#606070' : '#0a0a0f',
+          fontSize: '16px',
+          fontWeight: 600,
+          cursor: (!lead.motivation || !lead.timeline) ? 'not-allowed' : 'pointer',
+          transition: 'all 0.2s',
+          marginBottom: '24px'
+        }}
+      >
+        {simulating ? 'Processing...' : '▶ Run Lead Through System'}
+      </button>
+
+      {simulating && (
+        <div style={{
+          backgroundColor: '#12121a',
+          borderRadius: '12px',
+          padding: '24px',
+          border: '1px solid #252535'
+        }}>
+          {simulationSteps.map((step, i) => (
+            <div
+              key={i}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                padding: '12px',
+                opacity: i <= currentStep ? 1 : 0.3,
+                transition: 'opacity 0.3s'
+              }}
+            >
+              <span style={{ fontSize: '20px' }}>{step.icon}</span>
+              <span style={{
+                color: i <= currentStep ? '#00d4aa' : '#606070',
+                fontSize: '14px'
+              }}>
+                {step.text}
+              </span>
+              {i === currentStep && (
+                <span style={{
+                  marginLeft: 'auto',
+                  color: '#00d4aa',
+                  animation: 'pulse 1s infinite'
+                }}>
+                  ●
+                </span>
+              )}
+              {i < currentStep && (
+                <span style={{ marginLeft: 'auto', color: '#00d4aa' }}>✓</span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {result && !simulating && (
+        <div style={{
+          backgroundColor: '#12121a',
+          borderRadius: '12px',
+          padding: '24px',
+          border: `2px solid ${result.color}`,
+          animation: 'slideIn 0.3s ease'
+        }}>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '20px'
+          }}>
+            <div style={{
+              fontSize: '28px',
+              fontWeight: 700,
+              color: result.color
+            }}>
+              {result.path}
+            </div>
+            <div style={{
+              backgroundColor: result.color + '20',
+              padding: '8px 16px',
+              borderRadius: '20px',
+              color: result.color,
+              fontSize: '14px',
+              fontWeight: 600
+            }}>
+              Score: {result.score}/100
+            </div>
+          </div>
+
+          <div style={{
+            color: '#fff',
+            fontSize: '13px',
+            fontWeight: 600,
+            marginBottom: '12px',
+            textTransform: 'uppercase',
+            letterSpacing: '1px'
+          }}>
+            Automated Actions Triggered:
+          </div>
+
+          {result.actions.map((action, i) => (
+            <div
+              key={i}
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '10px',
+                padding: '10px 0',
+                borderBottom: i < result.actions.length - 1 ? '1px solid #252535' : 'none',
+                animation: `slideIn 0.3s ease ${i * 0.1}s both`
+              }}
+            >
+              <span style={{ color: result.color, marginTop: '2px' }}>→</span>
+              <span style={{ color: '#c0c0d0', fontSize: '14px', lineHeight: 1.5 }}>
+                {action}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Main App Component
+export default function RealEstateAcquisitionDemo() {
+  const [showTutorial, setShowTutorial] = useState(true);
+  const [tutorialStep, setTutorialStep] = useState(0);
+  const [activeTab, setActiveTab] = useState('architecture');
+  const [selectedStage, setSelectedStage] = useState(null);
+  const [animatingStage, setAnimatingStage] = useState(null);
+
+  const stages = [
+    {
+      id: 'intake',
+      name: 'Lead Intake',
+      icon: '📥',
+      description: 'Capture leads from all sources into a single funnel',
+      tools: ['InvestorFuse', 'Webhooks', 'Forms'],
+      triggers: [
+        'New form submission (website, landing page)',
+        'Incoming call to tracking number',
+        'Direct mail response scan',
+        'Referral partner webhook'
+      ],
+      dataFields: ['name', 'phone', 'email', 'property_address', 'source', 'timestamp'],
+      actions: [
+        'Create lead record in InvestorFuse',
+        'Deduplicate against existing records',
+        'Assign initial lead score',
+        'Trigger acknowledgment SMS'
+      ]
+    },
+    {
+      id: 'qualify',
+      name: 'Auto-Qualification',
+      icon: '🎯',
+      description: 'Score and segment leads based on motivation signals',
+      tools: ['Make.com', 'AI Logic', 'Scoring'],
+      triggers: [
+        'New lead created',
+        'Lead data updated',
+        'Call completed with notes',
+        'Email reply received'
+      ],
+      dataFields: ['motivation_score', 'timeline', 'property_condition', 'equity_estimate', 'deal_type'],
+      actions: [
+        'Calculate lead score (0-100)',
+        'Assign lead temperature (Hot/Warm/Cold)',
+        'Route to appropriate sequence',
+        'Update InvestorFuse stage'
+      ]
+    },
+    {
+      id: 'followup',
+      name: 'Automated Follow-up',
+      icon: '📞',
+      description: 'Multi-channel outreach without manual intervention',
+      tools: ['smrtPhone', 'SMS', 'Email'],
+      triggers: [
+        'Lead enters sequence',
+        'X days since last contact',
+        'Call outcome logged',
+        'Voicemail detected'
+      ],
+      dataFields: ['last_contact', 'contact_attempts', 'preferred_channel', 'best_time', 'notes'],
+      actions: [
+        'Queue smrtPhone callback',
+        'Send personalized SMS sequence',
+        'Trigger email drip campaign',
+        'Schedule voicemail drop'
+      ]
+    },
+    {
+      id: 'negotiate',
+      name: 'Deal Tracking',
+      icon: '💰',
+      description: 'Manage offers, counters, and deal progression',
+      tools: ['InvestorFuse', 'Comps', 'Calculator'],
+      triggers: [
+        'Lead marked "appointment set"',
+        'Offer submitted',
+        'Counter received',
+        'Seller verbal acceptance'
+      ],
+      dataFields: ['offer_amount', 'arv', 'repair_estimate', 'max_offer', 'counter_history'],
+      actions: [
+        'Generate comp analysis',
+        'Calculate max allowable offer',
+        'Track offer/counter history',
+        'Alert on deal milestones'
+      ]
+    },
+    {
+      id: 'contract',
+      name: 'Contract Execution',
+      icon: '📝',
+      description: 'Automated document generation and e-signatures',
+      tools: ['BoldSign', 'Templates', 'Auto-fill'],
+      triggers: [
+        'Deal marked "verbal agreement"',
+        'Contract requested',
+        'Signature completed',
+        'Counter-signature needed'
+      ],
+      dataFields: ['contract_type', 'purchase_price', 'earnest_money', 'closing_date', 'contingencies'],
+      actions: [
+        'Generate purchase agreement from template',
+        'Auto-fill deal data into contract',
+        'Send via BoldSign for e-signature',
+        'Track signing status',
+        'Notify title company on execution'
+      ]
+    }
+  ];
+
+  // Simulate data flow animation
+  useEffect(() => {
+    if (activeTab !== 'architecture') return;
+    
+    const interval = setInterval(() => {
+      const randomStage = stages[Math.floor(Math.random() * stages.length)];
+      setAnimatingStage(randomStage.id);
+      setTimeout(() => setAnimatingStage(null), 1000);
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [activeTab]);
+
+  return (
+    <div style={{
+      minHeight: '100vh',
+      backgroundColor: '#0a0a0f',
+      color: '#fff',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      padding: '24px'
+    }}>
+      <style>{`
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        @keyframes slideIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes shimmer {
+          from { transform: translateX(-100%); }
+          to { transform: translateX(100%); }
+        }
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.3; }
+        }
+        select option {
+          background-color: #1a1a2e;
+          color: #fff;
+        }
+      `}</style>
+
+      {showTutorial && (
+        <TutorialOverlay
+          step={tutorialStep}
+          totalSteps={4}
+          onNext={() => {
+            if (tutorialStep >= 3) {
+              setShowTutorial(false);
+            } else {
+              setTutorialStep(tutorialStep + 1);
+            }
+          }}
+          onSkip={() => setShowTutorial(false)}
+        />
+      )}
+
+      {/* Header */}
+      <div style={{
+        textAlign: 'center',
+        marginBottom: '40px',
+        paddingTop: '20px'
+      }}>
+        <div style={{
+          display: 'inline-block',
+          backgroundColor: '#00d4aa15',
+          padding: '8px 16px',
+          borderRadius: '20px',
+          marginBottom: '16px'
+        }}>
+          <span style={{
+            color: '#00d4aa',
+            fontSize: '12px',
+            fontWeight: 600,
+            letterSpacing: '2px',
+            textTransform: 'uppercase'
+          }}>
+            Interactive Demo • ResultantAI
+          </span>
+        </div>
+        <h1 style={{
+          fontSize: '36px',
+          fontWeight: 700,
+          marginBottom: '12px',
+          background: 'linear-gradient(135deg, #fff 0%, #00d4aa 100%)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent'
+        }}>
+          Real Estate Acquisition Engine
+        </h1>
+        <p style={{
+          color: '#808090',
+          fontSize: '16px',
+          maxWidth: '600px',
+          margin: '0 auto'
+        }}>
+          Fully automated pipeline: Lead intake → Qualification → Follow-up → Contract
+        </p>
+        
+        <button
+          onClick={() => { setShowTutorial(true); setTutorialStep(0); }}
+          style={{
+            marginTop: '16px',
+            padding: '8px 16px',
+            backgroundColor: 'transparent',
+            border: '1px solid #404060',
+            borderRadius: '6px',
+            color: '#808090',
+            fontSize: '13px',
+            cursor: 'pointer'
+          }}
+        >
+          📖 Restart Tutorial
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        gap: '8px',
+        marginBottom: '32px'
+      }}>
+        {[
+          { id: 'architecture', label: '🏗️ System Architecture' },
+          { id: 'simulator', label: '🔀 Lead Routing Simulator' }
+        ].map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            style={{
+              padding: '12px 24px',
+              backgroundColor: activeTab === tab.id ? '#00d4aa' : '#1a1a2e',
+              border: activeTab === tab.id ? 'none' : '1px solid #252535',
+              borderRadius: '8px',
+              color: activeTab === tab.id ? '#0a0a0f' : '#c0c0d0',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              transition: 'all 0.2s'
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Content */}
+      {activeTab === 'architecture' && (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 380px',
+          gap: '24px',
+          maxWidth: '1200px',
+          margin: '0 auto'
+        }}>
+          {/* Pipeline */}
+          <div>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              marginBottom: '16px'
+            }}>
+              <span style={{
+                width: '8px',
+                height: '8px',
+                backgroundColor: '#00d4aa',
+                borderRadius: '50%',
+                animation: 'pulse 2s infinite'
+              }} />
+              <span style={{ color: '#606070', fontSize: '13px' }}>
+                Live system — click any stage for details
+              </span>
+            </div>
+            
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px'
+            }}>
+              {stages.map((stage, i) => (
+                <React.Fragment key={stage.id}>
+                  <PipelineStage
+                    stage={stage}
+                    isActive={selectedStage?.id === stage.id}
+                    isAnimating={animatingStage === stage.id}
+                    onClick={() => setSelectedStage(stage)}
+                  />
+                  {i < stages.length - 1 && (
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'center',
+                      color: '#303040'
+                    }}>
+                      ↓
+                    </div>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+
+          {/* Detail Panel */}
+          <div>
+            <StageDetail stage={selectedStage} />
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'simulator' && (
+        <div style={{
+          maxWidth: '700px',
+          margin: '0 auto'
+        }}>
+          <div style={{
+            backgroundColor: '#12121a',
+            borderRadius: '16px',
+            padding: '32px',
+            border: '1px solid #252535'
+          }}>
+            <h2 style={{
+              fontSize: '20px',
+              marginBottom: '8px',
+              color: '#fff'
+            }}>
+              Lead Routing Simulator
+            </h2>
+            <p style={{
+              color: '#808090',
+              fontSize: '14px',
+              marginBottom: '24px'
+            }}>
+              Input a sample lead and watch it flow through your qualification logic
+            </p>
+            <LeadSimulator />
+          </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      <div style={{
+        textAlign: 'center',
+        marginTop: '60px',
+        paddingBottom: '40px'
+      }}>
+        <div style={{
+          color: '#404050',
+          fontSize: '13px',
+          marginBottom: '16px'
+        }}>
+          Built by ResultantAI • chris@resultantai.com
+        </div>
+        <a
+          href="https://meetings.hubspot.com/chris4642"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: 'inline-block',
+            padding: '14px 32px',
+            backgroundColor: '#00d4aa',
+            borderRadius: '8px',
+            color: '#0a0a0f',
+            fontSize: '15px',
+            fontWeight: 600,
+            textDecoration: 'none',
+            transition: 'all 0.2s'
+          }}
+        >
+          📅 Schedule 15-Min Architecture Call
+        </a>
+      </div>
+    </div>
+  );
+}
